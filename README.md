@@ -88,7 +88,7 @@ Every board game can be played against the AI or as **Pass & Play**: people shar
 
 - **Five shelves**: Board Games, Cards, Dice & Tiles, Family & Party, and Words & Puzzles. Each opens its own page of games (link straight to one with `#board`, `#cards`, `#dice`, `#family` or `#words`)
 - **Continue** and **Recently played**: jump straight back in. Games save as you play
-- **Settings**: music and sound effect volume, AI difficulty (Easy, Normal, Hard), AI speed, move hints and reset save data. Also on the ⚙️ button in every game
+- **Settings**: music and sound effect volume, music choice (parlour tracks or the music box, with Skip), AI difficulty (Easy, Normal, Hard), AI speed, move hints and reset save data. Also on the ⚙️ button in every game
 - **Trophies**: your wins in every game
 - **More**: How to play, What's new, Credits, Review, Support and Get latest version
 - **Install** (when your browser can install it)
@@ -122,7 +122,7 @@ Ideas, design and testing by Kris. Built with Claude, an AI by Anthropic.
 - Murder at Marrowgate Manor and Torchlight Delve are original games made for this collection, inspired by classic deduction and dungeon-crawl board games.
 - Tilecraft, Word Lock, Word Wheel, Word Grid and Colour Clash are original takes on much-loved word and card game ideas, not connected to or endorsed by the makers of any other game.
 - Word list: SCOWL, copyright 2000–2011 Kevin Atkinson, used under its permissive licence (see `WORDS-LICENSE.txt`), with British spellings added.
-- Fonts: Cinzel, Inter and Noto Serif JP (SIL Open Font License). Styles: Tailwind CSS (MIT). Sound effects and music are generated live in the browser.
+- Fonts: Cinzel, Inter and Noto Serif JP (SIL Open Font License). Styles: Tailwind CSS (MIT). Sound effects and the music box are generated live in the browser. Music tracks: Andrey Sitkov (his licence, via Humble Bundle); Card & Board Games SFX & Music and Daniel Nuñez's Coffee Shop (GameDev Market licence, Humble Game Audio Collection). The tracks in `music/` are licensed for use in this game only, so they're stored scrambled: please don't extract or reuse them.
 
 ## Feedback and support
 
@@ -133,6 +133,11 @@ If you'd like to support development, you can buy me a coffee on **Ko-fi:** http
 More games: https://kralnugames.com
 
 ## Changelog
+
+### 1.15.0 · Parlour music (5 December 2026)
+- Nine real music tracks (lounge, jazz, piano, acoustic, waltzes) in a shuffled loop
+- Settings: choose Parlour tracks or the music box, see what's playing, Skip
+- Tracks download the first time they play, then work offline
 
 ### 1.14.3 · K-Buks (26 November 2026)
 - The casino bank, Landlords of Larkford money and Torchlight Delve's gold are now K-Buks (Kb), the Kralnu Games currency, with a new hand-drawn gold coin icon. Your casino bank carries over exactly as it was.

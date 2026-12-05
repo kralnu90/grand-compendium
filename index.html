@@ -4237,9 +4237,14 @@ const App = {
 /* ============================================================================
    KRALNU GAMES BASICS: settings, main-menu tiles, review, credits, what's new
    ============================================================================ */
-const GAME_VERSION = '1.14.3'; window.kgBuild = GAME_VERSION; // the update notice reads this
+const GAME_VERSION = '1.15.0'; window.kgBuild = GAME_VERSION; // the update notice reads this
 const KOFI = 'https://ko-fi.com/kralnu90';
 const CHANGES = [
+  ['1.15.0', '5 Dec 2026', 'Parlour music', [
+    'Real music in the parlour: nine tracks of lounge, jazz, piano, acoustic and waltzes play in a shuffled loop',
+    'Settings has a new Music choice: Parlour tracks or the old music box, plus a Skip button and the name of the track that\'s playing',
+    'Tracks download the first time they play, then work offline like the rest of the game'
+  ]],
   ['1.14.3', '26 Nov 2026', 'K-Buks', [
     'The casino bank, Landlords of Larkford money and Torchlight Delve\'s gold are now K-Buks (Kb), the Kralnu Games currency, with a new hand-drawn gold coin icon. Your casino bank carries over exactly as it was'
   ]],
@@ -4387,7 +4392,7 @@ const CHANGES = [
 ];
 
 /* Settings are read by the games (difficulty, speed, hints) */
-const SETTINGS_DEFAULT = { diff: 'normal', fast: false, hints: true, music: 40, sfx: 70 };
+const SETTINGS_DEFAULT = { diff: 'normal', fast: false, hints: true, music: 40, sfx: 70, musicMode: 'tracks' };
 const Settings = Object.assign({}, SETTINGS_DEFAULT, Store.get('settings', {}));
 const saveSettings = () => Store.set('settings', Settings);
 Util.delay = ms => Settings.fast ? Math.round(ms * 0.35) : ms;
@@ -4432,6 +4437,8 @@ const Menu = (() => {
         ${slider('music', '🎵 Music')}
         ${slider('sfx', '🔊 Sound effects')}
       </div>
+      <div><h3 class="font-display text-amber-300 mb-2">🎼 Music</h3>${seg('musicMode', [['tracks', 'Parlour tracks', '🎻'], ['box', 'Music box', '🎐']])}
+      ${Settings.musicMode === 'tracks' ? `<div class="flex items-center gap-2 mt-2"><p class="text-xs text-amber-100/70 flex-1" id="now-playing">${Music.nowText()}</p><button onclick="Music.skip()" class="btn-wood rounded-xl px-3 py-1.5 text-sm">⏭ Skip</button></div>` : `<p class="text-xs text-amber-100/60 mt-1.5">A gentle tune made live by the game. Never needs a download.</p>`}</div>
       <div><h3 class="font-display text-amber-300 mb-2">🤖 AI difficulty</h3>${seg('diff', [['easy', 'Easy', '🌱'], ['normal', 'Normal', '⚔️'], ['hard', 'Hard', '💀']])}
       <p class="text-xs text-amber-100/60 mt-1.5">${d} Applies to Chess, Shogi, Checkers, Mancala and Backgammon.</p></div>
       <div><h3 class="font-display text-amber-300 mb-2">⏩ AI speed</h3>${seg('fast', [[false, 'Relaxed', '🕯️'], [true, 'Quick', '⚡']])}</div>
@@ -4451,7 +4458,7 @@ const Menu = (() => {
     if (key === 'sfx') Sfx.play('tap');
   }
   function settings() { open('Settings', '⚙️', settingsBody()); }
-  function set(k, v) { Settings[k] = v; saveSettings(); setBody(settingsBody()); if (App.current) Util.toast('Saved. Takes effect from the next move.', 1600); }
+  function set(k, v) { Settings[k] = v; saveSettings(); if (k === 'musicMode') { Sfx.ensure(); Sfx.apply(); } setBody(settingsBody()); if (App.current && k !== 'musicMode') Util.toast('Saved. Takes effect from the next move.', 1600); }
   async function resetAll() {
     const ok = await Util.choose('Reset save data?', 'This clears your wins, every game in progress and your settings. It can’t be undone.', [{ label: 'Reset everything', value: true, primary: true }, { label: 'Keep it', value: false }]);
     if (!ok) return;
@@ -4525,7 +4532,12 @@ const Menu = (() => {
       </div>
       <div>
         <h3 class="font-display text-amber-300 mb-1">Made with</h3>
-        <p class="text-sm">Cinzel, Inter and Noto Serif JP fonts (SIL Open Font License, via Google Fonts) and Tailwind CSS (MIT). Sound effects and music are generated live in your browser by the game.</p>
+        <p class="text-sm">Cinzel, Inter and Noto Serif JP fonts (SIL Open Font License, via Google Fonts) and Tailwind CSS (MIT). Sound effects and the music box are generated live in your browser by the game.</p>
+      </div>
+      <div>
+        <h3 class="font-display text-amber-300 mb-1">Music</h3>
+        <p class="text-sm">${MUSIC_TRACKS.map(t => `<b>${t.t}</b> (${t.by})`).join(', ')}.</p>
+        <p class="text-xs text-amber-100/60 mt-1">Andrey Sitkov tracks used under his licence (The Complete Works, via Humble Bundle). Card &amp; Board Games SFX &amp; Music and the Game Music Ultimate Bundle used under the GameDev Market licence, from the Humble Game Audio Collection.</p>
       </div>
       <p class="text-xs text-center text-amber-100/60">Free to play, no ads. If you enjoy it, a coffee on Ko-fi keeps the games coming.<br>hello@kralnugames.com · kralnugames.com</p>`,
       `<a href="${KOFI}" target="_blank" rel="noopener" class="btn-wood px-4 py-2 rounded-xl text-sm">☕ Ko-fi</a><button onclick="Menu.close()" class="btn-brass px-5 py-2 rounded-xl text-sm">Thanks!</button>`);
@@ -4601,6 +4613,83 @@ const Menu = (() => {
 })();
 
 /* ============================================================================
+   MUSIC: parlour tracks (music/*.kgm, scrambled MP3s) played in a shuffled loop.
+   Each file is fetched whole (not streamed) so the service worker keeps a full
+   copy for offline play. If a track can't load, it's skipped; if none can,
+   the generated music box takes over for the rest of the visit.
+   ============================================================================ */
+const MUSIC_TRACKS = [
+  { f: 'parlour_lounge', t: 'Funky Lounge', by: 'Card & Board Games pack' },
+  { f: 'parlour_jazz', t: 'Smooth Jazz', by: 'Card & Board Games pack' },
+  { f: 'coffee_shop', t: 'Coffee Shop', by: 'Daniel Nuñez' },
+  { f: 'piano_keys', t: 'Keys', by: 'Andrey Sitkov' },
+  { f: 'placid_sparkles', t: 'Sparkles', by: 'Andrey Sitkov' },
+  { f: 'lakeside', t: 'Lakeside', by: 'Andrey Sitkov' },
+  { f: 'acoustic_copse', t: 'Copse', by: 'Andrey Sitkov' },
+  { f: 'casino_waltz', t: "Cheater's Waltz", by: 'Andrey Sitkov' },
+  { f: 'grand_waltz', t: 'Waltz for Flute and Trumpet', by: 'Andrey Sitkov' }
+];
+const Music = (() => {
+  let audio = null, order = [], pos = -1, cur = null, url = null, unlocked = false, loading = false, bad = 0, dead = false;
+  const want = () => Settings.musicMode !== 'box' && Settings.music > 0 && !dead;
+  // The tracks are licensed for this game only, so they're stored scrambled (.kgm) and unscrambled here in memory.
+  // It's a deterrent against casual copying from the repo, not real protection.
+  let KEY = null;
+  function unpack(d) {
+    if (d.length < 8 || d[0] !== 75 || d[1] !== 71 || d[2] !== 77 || d[3] !== 49) throw new Error('not a track'); // "KGM1"
+    if (!KEY) { KEY = new Uint8Array(251); let x = 0x4B474D31; for (let i = 0; i < 251; i++) { x = (Math.imul(x, 1103515245) + 12345) & 0x7fffffff; KEY[i] = (x >> 16) & 255; } }
+    const out = new Uint8Array(d.length - 4);
+    for (let i = 0; i < out.length; i++) out[i] = d[i + 4] ^ KEY[i % 251] ^ ((i >> 11) & 255);
+    return new Blob([out], { type: 'audio/mpeg' });
+  }
+  const level = () => Math.min(1, (Settings.music / 100) * 0.6);
+  function shuffle() {
+    order = MUSIC_TRACKS.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    if (cur && order[0] === MUSIC_TRACKS.indexOf(cur) && order.length > 1) order.push(order.shift()); // no instant repeat
+    pos = -1;
+  }
+  function label() { const el = document.getElementById('now-playing'); if (el) el.textContent = nowText(); }
+  function nowText() {
+    if (dead) return 'Tracks couldn\'t load, so the music box is playing instead.';
+    if (Settings.music <= 0) return 'Music is turned off (volume 0%).';
+    if (loading) return 'Loading the next track…';
+    return cur ? `Now playing: ${cur.t} · ${cur.by}` : 'Tap anywhere to start the music.';
+  }
+  async function next() {
+    if (!audio) { audio = new Audio(); audio.preload = 'auto'; audio.addEventListener('ended', next); audio.addEventListener('error', () => { if (audio.src && !loading && ++bad < 3) next(); }); }
+    if (pos + 1 >= order.length) shuffle();
+    const t = MUSIC_TRACKS[order[++pos]];
+    loading = true; label();
+    try {
+      const res = await fetch('music/' + t.f + '.kgm');
+      if (!res.ok) throw new Error(res.status);
+      const blob = unpack(new Uint8Array(await res.arrayBuffer())); // throws if it isn't a game music file (e.g. offline and not saved yet)
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(blob); cur = t; bad = 0;
+      audio.src = url; audio.volume = level();
+      loading = false; label();
+      if (want() && unlocked && !document.hidden) await audio.play().catch(() => {});
+    } catch (e) {
+      loading = false;
+      if (++bad >= Math.min(3, MUSIC_TRACKS.length)) { dead = true; label(); Sfx.apply(); return; }
+      return next();
+    }
+  }
+  function sync() { // called whenever settings change or the player touches the page
+    unlocked = true;
+    if (!want()) { if (audio) audio.pause(); label(); return; }
+    if (audio) audio.volume = level();
+    if (!cur && !loading) { next(); return; }
+    if (audio && audio.paused && !loading && !document.hidden) audio.play().catch(() => {});
+    label();
+  }
+  function skip() { if (!want()) return; if (audio) audio.pause(); next(); }
+  document.addEventListener('visibilitychange', () => { if (!audio) return; if (document.hidden) audio.pause(); else if (want() && cur) audio.play().catch(() => {}); });
+  return { sync, skip, nowText, failed: () => dead };
+})();
+
+/* ============================================================================
    SOUND: effects and a soft music-box tune, all synthesised in the browser
    ============================================================================ */
 const Sfx = (() => {
@@ -4626,7 +4715,9 @@ const Sfx = (() => {
     if (!ctx) return;
     sfxGain.gain.value = (Settings.sfx / 100) * 0.7;
     musicGain.gain.value = (Settings.music / 100) * 0.22;
-    if (Settings.music > 0) startMusic(); else stopMusic();
+    const tracks = Settings.musicMode !== 'box' && !Music.failed();
+    if (Settings.music > 0 && !tracks) startMusic(); else stopMusic();
+    Music.sync();
   }
   function tone(f, dur, type = 'sine', vol = 1, when = 0, slideTo = 0, dest) {
     const t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain();
@@ -4685,7 +4776,7 @@ const Sfx = (() => {
   function startMusic() { if (!musicTimer) musicTimer = setInterval(note, 420); }
   function stopMusic() { clearInterval(musicTimer); musicTimer = null; }
   // Browsers only allow sound after the player touches the page
-  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (Settings.sfx > 0 || Settings.music > 0) ensure(); }, { passive: true }));
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (Settings.sfx > 0 || Settings.music > 0) { ensure(); Music.sync(); } }, { passive: true }));
   document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else ctx.resume().catch(() => {}); });
   return { play, apply, ensure };
 })();

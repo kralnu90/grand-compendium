@@ -72,8 +72,17 @@ At 54 after 1.9.0 (batch 1, the patience pack, is done). Revised plan, original 
 - Regicide is solo only (the real game is co-op for up to 4)
 - Chess and shogi don't detect draws by repetition
 - Torchlight Delve: one dungeon floor per run; could add more floors, more monsters and hero levelling
-- No proper music tracks yet: the music-box tune is generated
 
 ## 26 November 2026 · 1.14.3
 - **K-Buks (Kb)** is now the shared Kralnu Games currency. Converted: the casino bank (`Chips` / `Store` key `chips` unchanged, so banks carry over), Landlords of Larkford money (was £; `p.cash` unchanged) and Torchlight Delve gold (`S.gold` unchanged). Player-facing wording and icons only. "Pick a chip" still refers to physical chip denominations.
 - A `.kb` CSS class shows Kris's hand-drawn 16×16 K coin (data URI). Use `<i class="kb"></i>` before an amount.
+
+## 5 December 2026 · 1.15.0
+- **Parlour music.** Nine tracks in `music/` as `.kgm` files (from Kris's Grand Tabletop Compendium sound kit, Game Kits on Drive), listed in `MUSIC_TRACKS` (file stem, title, artist). `Music` module plays them shuffled with no instant repeat.
+- Each track is fetched whole and played from a blob URL, not streamed, so the service worker caches a full 200 copy (audio-element range requests would give 206s that can't be cached). 
+- After 3 failed tracks in a row `Music.failed()` is true and `Sfx.apply()` falls back to the generated music box for the rest of the visit.
+- `Settings.musicMode`: 'tracks' (default) or 'box'. Settings shows Now playing + Skip in tracks mode. Volume = Settings.music × 0.6 on the audio element.
+- Credits list every track and its licence (Sitkov licence; GameDev Market licence for the Card & Board pack and Game Music Ultimate Bundle).
+- Encoded as MP3 at 112 kbps stereo, metadata stripped (MP3 rather than OGG so older iPhones play them too), about 23 MB in all.
+- **Scrambled so they can't be reused straight from the repo** (Kris asked): each `.kgm` is "KGM1" + the MP3 XORed with a 251-byte key (LCG seeded 0x4B474D31, `x = x*1103515245+12345 & 0x7fffffff`, key byte = x>>16 & 255) and with (i>>11)&255. `Music.unpack()` reverses it in memory. Honest limit: it's a deterrent, not DRM; anyone determined can still record the audio or read the code. To add a track: encode MP3, scramble with the same scheme (Python one-liner in the 5 Dec session), add to `MUSIC_TRACKS` and Credits.
+- A response that doesn't start with "KGM1" (e.g. offline and not cached, where the worker returns index.html) counts as a failed track.
