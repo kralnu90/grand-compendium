@@ -1,0 +1,13 @@
+{
+  "appId": "com.kralnugames.compendium",
+  "appName": "Tabletop Compendium",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#1d120c"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0
+    }
+  }
+}

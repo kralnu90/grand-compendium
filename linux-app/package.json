@@ -1,0 +1,61 @@
+{
+  "name": "grand-compendium",
+  "productName": "Grand Tabletop Compendium",
+  "version": "1.15.0",
+  "description": "The Grand Tabletop Compendium: classic parlour, pub, family, casino and word games in one, by Kralnu Games.",
+  "homepage": "https://kralnugames.com",
+  "author": {
+    "name": "Kralnu Games",
+    "email": "hello@kralnugames.com"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "stage": "node scripts/stage-web.mjs",
+    "start": "npm run stage && electron .",
+    "dist": "npm run stage && electron-builder --linux AppImage deb --x64 --publish never",
+    "test": "node tests/smoke.cjs"
+  },
+  "devDependencies": {
+    "electron": "^45.3.0",
+    "electron-builder": "^26.0.0",
+    "playwright": "^1.50.0"
+  },
+  "build": {
+    "appId": "com.kralnugames.compendium",
+    "productName": "Grand Tabletop Compendium",
+    "artifactName": "grand-compendium-v${version}-linux-${arch}.${ext}",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "www/**/*"
+    ],
+    "afterPack": "scripts/after-pack.cjs",
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "executableName": "grand-compendium",
+      "icon": "www/icons/icon-512.png",
+      "category": "Game",
+      "synopsis": "Parlour, pub, family, casino and word games in one",
+      "maintainer": "Kralnu Games <hello@kralnugames.com>",
+      "vendor": "Kralnu Games",
+      "desktop": {
+        "entry": {
+          "Keywords": "chess;cards;board;dice;mahjong;crokinole;pool;darts;casino;word;puzzle;game;"
+        }
+      }
+    },
+    "deb": {
+      "packageCategory": "games",
+      "afterInstall": "scripts/deb-after-install.sh",
+      "afterRemove": "scripts/deb-after-remove.sh"
+    }
+  }
+}

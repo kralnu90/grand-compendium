@@ -4237,9 +4237,17 @@ const App = {
 /* ============================================================================
    KRALNU GAMES BASICS: settings, main-menu tiles, review, credits, what's new
    ============================================================================ */
-const GAME_VERSION = '1.15.0'; window.kgBuild = GAME_VERSION; // the update notice reads this
+const GAME_VERSION = '1.16.0'; window.kgBuild = GAME_VERSION; // the update notice reads this
+// Running as the Android (Capacitor) or Linux (Electron) app? Then there's no service worker or Install button,
+// and updates come from GitHub Releases instead of the website.
+window.KG_APP = window.kgDesktop ? 'linux' : (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? 'android' : '';
 const KOFI = 'https://ko-fi.com/kralnu90';
 const CHANGES = [
+  ['1.16.0', '5 Dec 2026', 'Android and Linux apps', [
+    'The Compendium is now an app for Android (APK) and Linux (.deb and AppImage), from the Kralnu Games GitHub releases page',
+    'The apps have every game and all the music inside, so they work offline from the first launch',
+    'In the apps, Get latest version takes you to the newest release, and you\'ll get a notice when one comes out'
+  ]],
   ['1.15.0', '5 Dec 2026', 'Parlour music', [
     'Real music in the parlour: nine tracks of lounge, jazz, piano, acoustic and waltzes play in a shuffled loop',
     'Settings has a new Music choice: Parlour tracks or the old music box, plus a Skip button and the name of the track that\'s playing',
@@ -16238,7 +16246,7 @@ html:not(.kg-can-install) [data-install]{display:none!important}
   var evt=null,sheet=null,root=document.documentElement;
   var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   function standalone(){return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true}
-  function can(){return !standalone()&&(!!evt||ios)}
+  function can(){return !window.KG_APP&&!standalone()&&(!!evt||ios)}
   function sync(){root.classList.toggle('kg-can-install',can())}
   function snoozed(){try{return Date.now()<(+localStorage.getItem(KEY)||0)}catch(e){return false}}
   function snooze(days){try{localStorage.setItem(KEY,String(Date.now()+days*864e5))}catch(e){}}
@@ -16254,7 +16262,7 @@ html:not(.kg-can-install) [data-install]{display:none!important}
   document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-install]');if(!b)return;e.preventDefault();e.stopPropagation();if(evt)install();else if(ios)show(false)},true);
   sync();
   window.KralnuInstall={can:can,open:function(){show(false)}};
-  if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+  if(!window.KG_APP&&'serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 })();
 </script>
 
@@ -16271,7 +16279,10 @@ html:not(.kg-can-install) [data-install]{display:none!important}
 // Kralnu Games update check. When you push an update, change the game's version
 // AND version.json to the same new value; players then get a "new version" notice.
 (function(){
-  var NAME="The Grand Tabletop Compendium",BUILD="1.14.3",CACHES=["gtc-"],CHECK=true;
+  var NAME="The Grand Tabletop Compendium",BUILD="1.16.0",CACHES=["gtc-"],CHECK=true;
+  // In the apps the newest version lives on GitHub Releases, not the website.
+  var APP=window.KG_APP,REL="https://github.com/kralnu90/grand-compendium/releases/latest",API="https://api.github.com/repos/kralnu90/grand-compendium/releases/latest";
+  function openRel(){location.href=REL} // the app opens outside links in the browser
   var path=location.pathname,dir=path.replace(/[^/]*$/,''),last=0,bar=null,busy=false;
   if(/^\?v=\d+$/.test(location.search)){try{history.replaceState(history.state,'',path+location.hash)}catch(e){}}
   function build(){return String(window.kgBuild!=null?window.kgBuild:BUILD)}
@@ -16280,8 +16291,9 @@ html:not(.kg-can-install) [data-install]{display:none!important}
   function note(html,buttons){hide();bar=document.createElement('div');bar.className='kg-upd';bar.setAttribute('role','status');
     bar.innerHTML='<span>'+html+'</span>'+buttons;document.body.appendChild(bar);
     var b=bar;requestAnimationFrame(function(){requestAnimationFrame(function(){b.classList.add('on')})});return b}
-  function latest(){return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
-  function now(){if(busy)return;busy=true;
+  function latest(){if(APP)return fetch(API,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){return {version:String(j.tag_name||'').replace(/^v/,'')||null}});
+    return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
+  function now(){if(APP){openRel();return}if(busy)return;busy=true;
     // Only clear the offline copy once we know the newest version can be downloaded.
     latest().then(function(){
       try{window.kgBeforeUpdate&&window.kgBeforeUpdate()}catch(e){}
@@ -16296,12 +16308,13 @@ html:not(.kg-can-install) [data-install]{display:none!important}
     });
   }
   function show(v){if(bar||skipped(v))return;
-    var b=note('A new version of '+NAME+' is ready.','<button type="button" class="kg-later">Later</button><button type="button" class="kg-go">Update</button>');
-    b.querySelector('.kg-go').onclick=now;
+    var b=note(APP?'Version '+v+' of '+NAME+' is out.':'A new version of '+NAME+' is ready.','<button type="button" class="kg-later">Later</button><button type="button" class="kg-go">'+(APP?'Download':'Update')+'</button>');
+    b.querySelector('.kg-go').onclick=APP?function(){hide();openRel()}:now;
     b.querySelector('.kg-later').onclick=function(){try{sessionStorage.setItem('kg-upd-skip',v)}catch(e){}hide()};
   }
   function check(force){if(!CHECK)return;var t=Date.now();if(!force&&t-last<6e5)return;last=t;
-    latest().then(function(j){if(j&&j.version!=null&&String(j.version)!==build())show(String(j.version))}).catch(function(){})}
+    latest().then(function(j){if(j&&j.version!=null&&String(j.version)!==build()&&(!APP||newer(String(j.version),build())))show(String(j.version))}).catch(function(){})}
+  function newer(a,b){a=a.split('.').map(Number);b=b.split('.').map(Number);for(var i=0;i<3;i++){if((a[i]||0)!==(b[i]||0))return (a[i]||0)>(b[i]||0)}return false}
   document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-get-latest]');if(!b)return;e.preventDefault();e.stopPropagation();now()},true);
   addEventListener('load',function(){setTimeout(function(){check(true)},4000)});
   document.addEventListener('visibilitychange',function(){if(!document.hidden)check(false)});

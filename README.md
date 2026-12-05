@@ -132,7 +132,14 @@ If you'd like to support development, you can buy me a coffee on **Ko-fi:** http
 
 More games: https://kralnugames.com
 
+## Apps
+Download the Android APK or the Linux .deb / AppImage from the [releases page](https://github.com/kralnu90/grand-compendium/releases/latest). Bump `GAME_VERSION` and `version.json` together and push: `.github/workflows/app-release.yml` builds, tests and releases both. See NOTES.md for signing.
+
 ## Changelog
+
+### 1.16.0 · Android and Linux apps (5 December 2026)
+- Android APK and Linux .deb / AppImage on the GitHub releases page, with every game and the music inside
+- In the apps, Get latest version opens the newest release, and a notice shows when one comes out
 
 ### 1.15.0 · Parlour music (5 December 2026)
 - Nine real music tracks (lounge, jazz, piano, acoustic, waltzes) in a shuffled loop
