@@ -172,7 +172,7 @@ jobs:
           echo "--- what the .deb runs when installed:"; dpkg-deb -e "$DEB" debctl && cat debctl/postinst
           sudo apt-get install -y -qq "./$DEB" >/dev/null
           ls -la "/opt/Grand Tabletop Compendium/" /usr/bin/grand-compendium
-          ls /usr/share/applications | grep -i kralnu
+          ls /usr/share/applications | grep -i compendium
           echo "AppArmor enabled: $(cat /sys/module/apparmor/parameters/enabled 2>/dev/null)"; sudo cat /etc/apparmor.d/grand-compendium
           ( sleep 22; cp deb.log early.log; pgrep -af 'grand-compendium[.]bin' > early.args; head -3 early.args ) & timeout 25 grand-compendium --enable-logging=stderr > deb.log 2>&1 || code=$?
           echo "exit code: ${code:-0}"; grep -v dbus early.log | tail -20
