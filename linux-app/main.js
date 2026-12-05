@@ -42,7 +42,12 @@ async function serve(request) {
 }
 
 const isGame = url => url.startsWith('app://game/');
-const openOutside = url => { if (/^(https?|mailto):/i.test(url)) shell.openExternal(url).catch(() => {}); };
+const TEST_EXTERNAL = process.env.KG_TEST_EXTERNAL === '1';
+const openOutside = url => {
+  if (!/^(https?|mailto):/i.test(url)) return;
+  if (TEST_EXTERNAL) { console.log('[external] ' + url); return; } // tests: no browser
+  shell.openExternal(url).catch(() => {});
+};
 
 function createWindow() {
   const icon = nativeImage.createFromPath(path.join(WWW, 'icons', 'icon-512.png'));

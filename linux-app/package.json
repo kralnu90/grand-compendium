@@ -50,12 +50,14 @@
         "entry": {
           "Keywords": "chess;cards;board;dice;mahjong;crokinole;pool;darts;casino;word;puzzle;game;"
         }
-      }
+      },
+      "syncDesktopName": true
     },
     "deb": {
       "packageCategory": "games",
       "afterInstall": "scripts/deb-after-install.sh",
       "afterRemove": "scripts/deb-after-remove.sh"
     }
-  }
+  },
+  "desktopName": "grand-compendium.desktop"
 }

@@ -16,12 +16,16 @@ const PROFILE = fs.mkdtempSync(path.join(os.tmpdir(), 'gtc-profile-'));
 fs.mkdirSync(OUT, { recursive: true });
 
 let passed = 0, failed = 0;
-async function step(name, fn) {
-  try { await fn(); passed++; console.log('  ✓ ' + name); }
+async function step(name, fn, ms = 90000) {
+  let timer;
+  const limit = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`timed out after ${ms / 1000} s`)), ms); });
+  try { await Promise.race([fn(), limit]); passed++; console.log('  ✓ ' + name); }
   catch (e) { failed++; console.log('  ✗ ' + name + '\n     ' + (e && e.stack || e)); }
+  finally { clearTimeout(timer); }
 }
 const assert = (c, m) => { if (!c) throw new Error(m || 'assertion failed'); };
-const launch = () => electron.launch({ executablePath: EXE, args: [`--user-data-dir=${PROFILE}`, '--autoplay-policy=no-user-gesture-required'], timeout: 60000 });
+// KG_TEST_EXTERNAL: the app logs outside links instead of opening a browser (no stray xdg-open on the test machine).
+const launch = () => electron.launch({ executablePath: EXE, args: [`--user-data-dir=${PROFILE}`, '--autoplay-policy=no-user-gesture-required'], env: { ...process.env, KG_TEST_EXTERNAL: '1' }, timeout: 60000 });
 
 (async () => {
   let app = await launch();
@@ -33,7 +37,7 @@ const launch = () => electron.launch({ executablePath: EXE, args: [`--user-data-
 
   await step(`game opens at v${VERSION} as the Linux app`, async () => {
     await win.waitForLoadState('domcontentloaded');
-    await win.waitForFunction(() => window.App && window.Menu && window.Music, null, { timeout: 30000 });
+    await win.waitForFunction(() => typeof App !== 'undefined' && typeof Menu !== 'undefined' && typeof Music !== 'undefined', null, { timeout: 30000 });
     assert(win.url() === 'app://game/index.html', 'url ' + win.url());
     const st = await win.evaluate(() => ({ v: GAME_VERSION, app: window.KG_APP, kd: window.kgDesktop, inst: KralnuInstall.can() }));
     assert(st.v === VERSION && st.app === 'linux' && st.kd.version === VERSION && st.kd.platform === 'linux' && st.inst === false, JSON.stringify(st));
@@ -51,8 +55,8 @@ const launch = () => electron.launch({ executablePath: EXE, args: [`--user-data-
     await win.mouse.click(30, 30);
     await win.waitForFunction(() => /Now playing/.test(Music.nowText()), null, { timeout: 20000 });
     await win.waitForTimeout(3000);
-    const t = await win.evaluate(() => Music.nowText());
-    assert(!Music.failed(), 'music fell back to the music box');
+    const [t, failedMusic] = await win.evaluate(() => [Music.nowText(), Music.failed()]);
+    assert(!failedMusic, 'music fell back to the music box');
     console.log('     ' + t);
   });
 
@@ -81,13 +85,14 @@ const launch = () => electron.launch({ executablePath: EXE, args: [`--user-data-
   await step('settings survive closing and reopening the app', async () => {
     await win.evaluate(() => { Settings.music = 35; saveSettings(); });
     await app.close();
-    app = await launch(); win = await app.firstWindow(); watch(win);
-    await win.waitForFunction(() => window.Settings, null, { timeout: 30000 });
+    await new Promise(r => setTimeout(r, 2000)); // let the first copy let go of its single-instance lock
+    app = await launch(); win = await app.firstWindow({ timeout: 30000 }); watch(win);
+    await win.waitForFunction(() => typeof Settings !== 'undefined', null, { timeout: 30000 });
     assert(await win.evaluate(() => Settings.music) === 35, 'music volume not kept');
   });
 
   await step('no errors overall', async () => assert(errors.length === 0, errors.join('\n')));
-  await app.close().catch(() => {});
+  await Promise.race([app.close().catch(() => {}), new Promise(r => setTimeout(r, 10000))]);
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
