@@ -78,6 +78,17 @@ jobs:
           KDL_KEYSTORE_PASSWORD: ${{ secrets.KDL_KEYSTORE_PASSWORD }}
           KDL_KEY_ALIAS: ${{ secrets.KDL_KEY_ALIAS }}
         run: |
+          # If the alias secret doesn't match a key in the keystore but the keystore holds exactly one key,
+          # use that key (a key's alias isn't secret; this saves a wasted build over a typo).
+          ALIASES=$(keytool -list -keystore "$KDL_KEYSTORE_FILE" -storepass "$KDL_KEYSTORE_PASSWORD" 2>/dev/null | sed -n 's/^\([^,]*\), .*PrivateKeyEntry.*/\1/p')
+          if ! printf '%s\n' "$ALIASES" | grep -qxF "$KDL_KEY_ALIAS"; then
+            if [ "$(printf '%s\n' "$ALIASES" | grep -c .)" = "1" ]; then
+              echo "::warning::KDL_KEY_ALIAS doesn't match the key in the keystore; using its only key instead. Fix the secret when you can."
+              export KDL_KEY_ALIAS="$ALIASES"
+            else
+              echo "::error::KDL_KEY_ALIAS doesn't match any key in the keystore (it holds $(printf '%s\n' "$ALIASES" | grep -c .) keys)."; exit 1
+            fi
+          fi
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace
           APK="app/build/outputs/apk/release/app-release.apk"
