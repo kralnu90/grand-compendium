@@ -228,6 +228,11 @@ jobs:
               n=$(basename "$f")
               if echo "$HAVE" | grep -qxF "$n"; then echo "$TAG already has $n - leaving it"; else echo "adding $n to $TAG"; gh release upload "$TAG" "$f"; fi
             done
+            # Once the APK is on the release, drop the "will be added shortly" line from its notes.
+            if ls dist/*.apk >/dev/null 2>&1; then
+              gh release view "$TAG" --json body --jq '.body' | grep -v 'Android APK will be added to this release shortly' > notes-now.md
+              gh release edit "$TAG" --notes-file notes-now.md
+            fi
             exit 0
           fi
           cat > notes.md <<NOTES
